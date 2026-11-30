@@ -118,8 +118,9 @@ TOPIC_FACTS = {
         "access code is needed. Email confirmation depends on the pharmacy's Supabase settings."
     ),
     "sign_in": (
-        "Customers sign in from the Pharmacy Desk sign-in page using their account. "
-        "For account access problems, contact Pharmacy Desk support."
+        "Users sign in from the Pharmacy Desk sign-in page. If they forget their password, "
+        "they can choose Forgot your password? and follow the secure reset link sent to "
+        "their account email. If they cannot access that inbox, contact Pharmacy Desk support."
     ),
     "update_profile": (
         "Customers can open My profile to update their name and phone number. "

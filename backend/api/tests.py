@@ -686,6 +686,19 @@ class PharmacyApiTests(APITestCase):
 
 
 class CustomerAssistantTests(APITestCase):
+    @patch("api.views.generate_gemini_answer", return_value="Check your email.")
+    def test_assistant_routes_forgot_password_questions_to_sign_in_help(
+        self, generate_answer
+    ):
+        response = self.client.post(
+            "/api/customer/assistant/",
+            {"message": "I forgot my password", "language": "en"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        generate_answer.assert_called_once_with("sign_in", "en")
+
     @patch(
         "api.views.generate_gemini_answer",
         return_value="Pharmacy Desk helps customers.",

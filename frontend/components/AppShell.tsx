@@ -211,6 +211,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
   const onLogin = pathname === "/login";
+  const onPasswordRecovery =
+    pathname === "/forgot-password" || pathname === "/reset-password";
   const onLanding = pathname === "/";
   const onCustomerRegister = pathname === "/customer/register";
   const user = state.status === "signedIn" ? state.user : null;
@@ -232,6 +234,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     if (
       state.status === "signedOut" &&
       !onLogin &&
+      !onPasswordRecovery &&
       !onLanding &&
       !onCustomerRegister
     ) {
@@ -241,6 +244,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       state.status === "signedIn" &&
       userRole === null &&
       !onLogin &&
+      !onPasswordRecovery &&
       !onCustomerRegister
     ) {
       router.replace("/login");
@@ -252,6 +256,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     state.status,
     userRole,
     onLogin,
+    onPasswordRecovery,
     onLanding,
     onCustomerRegister,
     blocked,
@@ -260,7 +265,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     router,
   ]);
 
-  if (onLogin) {
+  if (onLogin || onPasswordRecovery) {
     return (
       <>
         {children}

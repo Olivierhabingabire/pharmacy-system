@@ -505,7 +505,12 @@ export default function LoginPage() {
                     </Link>
                   </p>
                   <p className="mt-4 text-xs text-muted">
-                    {t("Forgot your password? Ask your manager to reset it.")}
+                    <Link
+                      href="/forgot-password"
+                      className="font-semibold text-[#d50068] hover:underline"
+                    >
+                      {t("Forgot your password?")}
+                    </Link>
                   </p>
                 </>
               ) : (
