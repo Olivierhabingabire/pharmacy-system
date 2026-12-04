@@ -14,6 +14,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import { AuthProvider, useAuth, type AuthUser } from "@/lib/auth";
 import CustomerSupportFooter from "@/components/CustomerSupport";
 import CustomerAssistant from "@/components/CustomerAssistant";
@@ -22,6 +23,7 @@ import {
   LanguageSelector,
   useLanguage,
 } from "@/lib/language";
+import { profileAvatarUrl } from "@/lib/supabase";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, managerOnly: true },
@@ -140,6 +142,7 @@ function ProfileLink({
   const active = isActive(pathname, "/profile");
   const displayName = user.full_name.trim() || user.email;
   const label = `${t("My profile")}: ${displayName}`;
+  const avatarUrl = profileAvatarUrl(user.avatar_path);
 
   return (
     <Link
@@ -161,8 +164,19 @@ function ProfileLink({
             }`
       }
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#fde2f0] text-[#c90062]">
-        <UserRound className="h-4 w-4" aria-hidden="true" />
+      <span className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#fde2f0] text-[#c90062]">
+        {avatarUrl ? (
+          <Image
+            src={avatarUrl}
+            alt=""
+            width={32}
+            height={32}
+            unoptimized
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <UserRound className="h-4 w-4" aria-hidden="true" />
+        )}
       </span>
       {!compact && (
         <span className="min-w-0 text-left">

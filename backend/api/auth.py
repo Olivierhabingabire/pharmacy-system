@@ -17,7 +17,9 @@ class SupabaseUser:
 
     is_authenticated = True
 
-    def __init__(self, id, email, role, full_name="", is_active=True, phone=""):
+    def __init__(
+        self, id, email, role, full_name="", is_active=True, phone="", avatar_path=""
+    ):
         self.id = id
         self.pk = id
         self.email = email
@@ -25,6 +27,7 @@ class SupabaseUser:
         self.full_name = full_name
         self.is_active = is_active
         self.phone = phone
+        self.avatar_path = avatar_path
 
 
 class SupabaseAuthentication(authentication.BaseAuthentication):
@@ -80,6 +83,7 @@ class SupabaseAuthentication(authentication.BaseAuthentication):
             full_name=profile.full_name if profile else token_name,
             is_active=profile.is_active if profile else True,
             phone=profile.phone if profile else "",
+            avatar_path=profile.avatar_path if profile else "",
         )
         return (user, token)
 

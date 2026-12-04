@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import {
+  Camera,
   CircleAlert,
   Mail,
   Phone,
@@ -11,7 +13,11 @@ import {
 } from "lucide-react";
 import { useAuth, type AuthUser } from "@/lib/auth";
 import { API_URL, authFetch } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import {
+  PROFILE_AVATAR_BUCKET,
+  profileAvatarUrl,
+  supabase,
+} from "@/lib/supabase";
 import { useLanguage } from "@/lib/language";
 
 async function responseError(response: Response) {
@@ -30,12 +36,16 @@ export default function ProfilePage() {
 
 function ProfileForm({ user }: { user: AuthUser }) {
   const { t } = useLanguage();
+  const { refreshUser } = useAuth();
   const [fullName, setFullName] = useState(user.full_name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone);
+  const [avatarPath, setAvatarPath] = useState(user.avatar_path);
   const [saving, setSaving] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const avatarUrl = profileAvatarUrl(avatarPath);
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,6 +105,93 @@ function ProfileForm({ user }: { user: AuthUser }) {
     }
   }
 
+  async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || avatarBusy) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProblem(t("Choose a JPEG, PNG, or WebP image."));
+      setNotice(null);
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProblem(t("Profile pictures must be 5 MB or smaller."));
+      setNotice(null);
+      return;
+    }
+
+    setAvatarBusy(true);
+    setProblem(null);
+    setNotice(null);
+    const extension =
+      file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    const path = `${user.id}/${crypto.randomUUID().replace(/-/g, "")}.${extension}`;
+    let uploadedPath: string | null = null;
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(PROFILE_AVATAR_BUCKET)
+        .upload(path, file, {
+          cacheControl: "3600",
+          contentType: file.type,
+          upsert: false,
+        });
+      if (uploadError) throw new Error(uploadError.message);
+      uploadedPath = path;
+
+      const response = await authFetch(`${API_URL}/profile/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar_path: path }),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+
+      const previousPath = avatarPath;
+      setAvatarPath(path);
+      refreshUser();
+      if (previousPath) {
+        try {
+          const { error: removeError } = await supabase.storage
+            .from(PROFILE_AVATAR_BUCKET)
+            .remove([previousPath]);
+          if (removeError) throw new Error(removeError.message);
+        } catch (error) {
+          const details =
+            error instanceof Error ? ` ${error.message}` : ` ${t("Unknown error")}`;
+          setNotice(
+            `${t("Profile picture updated, but the previous picture could not be removed.")}${details}`,
+          );
+          return;
+        }
+      }
+      setNotice(t("Profile picture updated."));
+    } catch (error) {
+      let message =
+        error instanceof Error
+          ? error.message
+          : t("Could not upload your profile picture.");
+      if (uploadedPath) {
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from(PROFILE_AVATAR_BUCKET)
+            .remove([uploadedPath]);
+          if (cleanupError) {
+            message = `${message} ${t("Uploaded image cleanup failed:")} ${cleanupError.message}`;
+          }
+        } catch (cleanupError) {
+          const cleanupMessage =
+            cleanupError instanceof Error
+              ? cleanupError.message
+              : t("Unknown error");
+          message = `${message} ${t("Uploaded image cleanup failed:")} ${cleanupMessage}`;
+        }
+      }
+      setProblem(message);
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 md:px-8">
       <header>
@@ -115,12 +212,62 @@ function ProfileForm({ user }: { user: AuthUser }) {
           className="rounded-2xl border border-rule bg-white p-5 shadow-sm sm:p-7"
         >
           <div className="flex items-center gap-3 border-b border-rule pb-5">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#fde2f0] text-[#d50068]">
-              <UserRound className="h-6 w-6" aria-hidden="true" />
+            <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#fde2f0] text-[#d50068]">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt=""
+                  width={48}
+                  height={48}
+                  unoptimized
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <UserRound className="h-6 w-6" aria-hidden="true" />
+              )}
             </span>
             <div className="min-w-0">
               <h2 className="font-semibold text-pine">{t("Personal information")}</h2>
               <p className="truncate text-sm text-muted">{user.email}</p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-4 border-b border-rule pb-5">
+            <span className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-[#fde2f0] text-[#c90062]">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={t("Profile picture")}
+                  width={64}
+                  height={64}
+                  unoptimized
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <UserRound className="h-7 w-7" aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-pine">{t("Profile picture")}</p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                {t("Choose a photo from your device or a connected drive (JPEG, PNG, or WebP, up to 5 MB).")}
+              </p>
+              <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-rule bg-white px-3 py-2 text-sm font-semibold text-pine transition hover:border-[#f1c7dc] hover:bg-[#fffafd]">
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                {avatarBusy
+                  ? t("Uploading picture…")
+                  : avatarPath
+                    ? t("Change picture")
+                    : t("Add picture")}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label={t("Choose a profile picture")}
+                  className="sr-only"
+                  disabled={avatarBusy}
+                  onChange={(event) => void uploadAvatar(event)}
+                />
+              </label>
             </div>
           </div>
 

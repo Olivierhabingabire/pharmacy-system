@@ -316,6 +316,7 @@ class PharmacyApiTests(APITestCase):
         self.assertEqual(profile.data["email"], user.email)
         self.assertEqual(profile.data["role"], "pharmacist")
         self.assertEqual(profile.data["phone"], "")
+        self.assertEqual(profile.data["avatar_path"], "")
         self.assertTrue(profile.data["is_active"])
 
         updated = self.client.patch(
@@ -330,6 +331,39 @@ class PharmacyApiTests(APITestCase):
         self.assertEqual(stored_profile.full_name, "Updated Name")
         self.assertEqual(stored_profile.phone, "+250 790 222 835")
         self.assertEqual(stored_profile.role, "pharmacist")
+
+    def test_user_can_update_only_their_own_profile_avatar_path(self):
+        user = make_user("customer")
+        Profile.objects.create(
+            id=user.id,
+            role="customer",
+            email=user.email,
+        )
+        self.client.force_authenticate(user=user)
+        avatar_path = f"{user.id}/{uuid.uuid4().hex}.png"
+
+        updated = self.client.patch(
+            "/api/profile/",
+            {"avatar_path": avatar_path},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["avatar_path"], avatar_path)
+
+        rejected = self.client.patch(
+            "/api/profile/",
+            {"avatar_path": f"{uuid.uuid4()}/{uuid.uuid4().hex}.png"},
+            format="json",
+        )
+        self.assertEqual(rejected.status_code, 400)
+
+        rejected_format = self.client.patch(
+            "/api/profile/",
+            {"avatar_path": f"{user.id}/{uuid.uuid4().hex}.svg"},
+            format="json",
+        )
+        self.assertEqual(rejected_format.status_code, 400)
+        self.assertEqual(Profile.objects.get(id=user.id).avatar_path, avatar_path)
 
     def test_profile_role_and_email_are_not_editable_through_api(self):
         user = make_user("manager")

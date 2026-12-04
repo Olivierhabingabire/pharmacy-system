@@ -7,7 +7,8 @@ create table profiles (
   email text not null default '',
   full_name text not null default '',
   is_active boolean not null default true,
-  phone text not null default ''
+  phone text not null default '',
+  avatar_path text not null default ''
 );
 
 create table registration_settings (

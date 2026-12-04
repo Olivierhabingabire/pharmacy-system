@@ -63,11 +63,14 @@ class ProfileUpdateSerializer(serializers.Serializer):
     phone = serializers.CharField(
         max_length=32, trim_whitespace=True, allow_blank=True, required=False
     )
+    avatar_path = serializers.CharField(
+        max_length=80, trim_whitespace=True, allow_blank=True, required=False
+    )
 
     def validate(self, attrs):
         if not attrs:
             raise serializers.ValidationError(
-                "Provide a full name or phone number to update."
+                "Provide at least one profile field to update."
             )
         return attrs
 

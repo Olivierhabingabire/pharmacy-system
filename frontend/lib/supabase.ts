@@ -11,3 +11,11 @@ if (!url || !key) {
 
 // Only the project URL and the publishable key live in the browser.
 export const supabase = createClient(url, key);
+
+export const PROFILE_AVATAR_BUCKET = "profile-avatars";
+
+export function profileAvatarUrl(path: string) {
+  if (!path) return null;
+  return supabase.storage.from(PROFILE_AVATAR_BUCKET).getPublicUrl(path).data
+    .publicUrl;
+}

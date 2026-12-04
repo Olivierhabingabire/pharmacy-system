@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -318,6 +319,7 @@ class Me(APIView):
                 "full_name": request.user.full_name,
                 "is_active": request.user.is_active,
                 "phone": request.user.phone,
+                "avatar_path": request.user.avatar_path,
             }
         )
 
@@ -338,6 +340,7 @@ class ProfileView(APIView):
                 "role": profile.role,
                 "is_active": profile.is_active,
                 "phone": profile.phone,
+                "avatar_path": profile.avatar_path,
             }
         )
 
@@ -347,13 +350,13 @@ class ProfileView(APIView):
                 {"detail": "Provide profile fields as a JSON object."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        editable_fields = {"full_name", "phone"}
+        editable_fields = {"full_name", "phone", "avatar_path"}
         unsupported_fields = set(request.data) - editable_fields
         if unsupported_fields:
             return Response(
                 {
                     "detail": (
-                        "Only full_name and phone can be updated here. "
+                        "Only full_name, phone, and avatar_path can be updated here. "
                         "Role is managed by your pharmacy manager; change email "
                         "through the account confirmation flow."
                     )
@@ -362,6 +365,19 @@ class ProfileView(APIView):
             )
         serializer = ProfileUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        avatar_path = serializer.validated_data.get("avatar_path")
+        if avatar_path and (
+            not avatar_path.startswith(f"{request.user.id}/")
+            or re.fullmatch(
+                r"[0-9a-f]{32}\.(?:jpg|png|webp)",
+                avatar_path.split("/", 1)[-1],
+            )
+            is None
+        ):
+            return Response(
+                {"detail": "Choose a profile picture uploaded to your own account."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         profile = Profile.objects.get(id=request.user.id)
         profile.email = request.user.email
         for field, value in serializer.validated_data.items():
@@ -375,6 +391,7 @@ class ProfileView(APIView):
                 "role": profile.role,
                 "is_active": profile.is_active,
                 "phone": profile.phone,
+                "avatar_path": profile.avatar_path,
             }
         )
 

@@ -13,6 +13,7 @@ export type AuthUser = {
   role: Role;
   is_active: boolean;
   phone: string;
+  avatar_path: string;
 };
 
 export type AuthState =
@@ -21,9 +22,10 @@ export type AuthState =
   | { status: "error"; message: string }
   | { status: "signedIn"; user: AuthUser };
 
-type MeUser = Omit<AuthUser, "is_active" | "phone"> & {
+type MeUser = Omit<AuthUser, "is_active" | "phone" | "avatar_path"> & {
   is_active?: boolean;
   phone?: string;
+  avatar_path?: string;
 };
 type Me = { userId: string; user?: AuthUser; error?: string };
 
@@ -91,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ...user,
             is_active: user.is_active ?? true,
             phone: user.phone ?? "",
+            avatar_path: user.avatar_path ?? "",
           },
         });
       })
